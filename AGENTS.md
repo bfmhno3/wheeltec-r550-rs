@@ -37,7 +37,7 @@ Timer allocation is fixed by the board routing:
 | TIM3 | Encoder B | PB4/PB5 |
 | TIM4 | Encoder C | PB6/PB7 |
 | TIM5 | Encoder D | PA0/PA1 |
-| TIM8 | Servos J2, J1, J4, J5 | PC6, PC7, PC8, PC9 |
+| TIM8 | Servos J1, J2, J4, J5 | PC6, PC7, PC8, PC9 |
 | TIM9 | Motor B PWM | PE5/PE6 |
 | TIM10, TIM11 | Motor A PWM | PB8, PB9 |
 | TIM12 | Embassy time driver | none |
@@ -46,7 +46,7 @@ Timer allocation is fixed by the board routing:
 - PB8/PB9 can also map to TIM4. Do not use that mapping; TIM4 is encoder C.
 - PA13/PA14 are SWD. Never reconfigure them.
 - CCM RAM is not reachable by DMA. Do not place DMA buffers there.
-- WHEELTEC sample code for C30D V2.0 differs from this board: it uses PD3 as a motor enable input, while on REV 1.0 PD3 drives the buzzer. Check pins against `docs/`.
+- On REV 1.0, PD3 reads the enable switch SW3, and the buzzer (net `ON`) reaches only H1 pin 4, not the MCU. WHEELTEC sample code for C30D V2.0 targets another board revision, so check pins against `docs/`.
 
 ## Architecture rules
 
