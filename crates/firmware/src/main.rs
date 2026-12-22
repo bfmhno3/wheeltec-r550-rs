@@ -10,6 +10,7 @@ mod imu;
 mod indicators;
 mod link;
 mod motors;
+mod oled;
 mod power;
 mod ps2;
 mod rc;
@@ -31,6 +32,7 @@ use crate::board::{Irqs, buffered_uart};
 use crate::encoders::Encoders;
 use crate::imu::Mpu6050;
 use crate::motors::Motors;
+use crate::oled::Oled;
 use crate::ps2::Ps2Bus;
 
 /// The control loop pets the watchdog every 10 ms.
@@ -60,6 +62,8 @@ async fn main(spawner: Spawner) {
     let can = Can::new(p.CAN1, p.PD0, p.PD1, Irqs);
     let usart2 = buffered_uart!(p.USART2, rx: p.PD6, tx: p.PD5, baud: 9_600);
     let ps2 = Ps2Bus::new(p.PE8, p.PE10, p.PE12, p.PE15);
+    let mut oled = Oled::new(p.PD14, p.PD13, p.PD12, p.PD11);
+    oled.init().await;
 
     // A panic or a hang ends in a watchdog reset, which stops the PWM outputs. The watchdog is
     // deliberately not frozen while debugging: a halted core would leave the motors running, so
@@ -96,4 +100,5 @@ async fn main(spawner: Spawner) {
     spawner.spawn(unwrap!(ps2::ps2_task(ps2)));
     rc::start(p.TIM8, p.PC6, p.PC7, p.PC8, p.PC9);
     spawner.spawn(unwrap!(rc::rc_task()));
+    spawner.spawn(unwrap!(oled::ui_task(oled)));
 }
