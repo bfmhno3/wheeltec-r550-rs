@@ -1,0 +1,9 @@
+[build]
+target = "thumbv7em-none-eabihf"
+
+[target.thumbv7em-none-eabihf]
+linker = "flip-link"
+runner = "probe-rs run --chip STM32F407VE"
+
+[env]
+DEFMT_LOG = "info"
