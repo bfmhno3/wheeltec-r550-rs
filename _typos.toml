@@ -1,0 +1,2 @@
+[files]
+extend-exclude = ["CHANGELOG.md", "docs/c30d-v1_0.md"]
