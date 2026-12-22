@@ -4,6 +4,7 @@
 mod board;
 mod control;
 mod encoders;
+mod imu;
 mod indicators;
 mod motors;
 mod power;
@@ -20,6 +21,7 @@ use embassy_stm32::wdg::IndependentWatchdog;
 use panic_probe as _;
 
 use crate::encoders::Encoders;
+use crate::imu::Mpu6050;
 use crate::motors::Motors;
 
 /// The control loop pets the watchdog every 10 ms.
@@ -42,6 +44,7 @@ async fn main(spawner: Spawner) {
     // Only sounds with the H1-2 to H1-4 jumper fitted.
     let buzzer = Output::new(p.PA8, Level::Low, Speed::Low);
     let adc = Adc::new(p.ADC1);
+    let imu = Mpu6050::new(p.I2C2, p.PB10, p.PB11, p.DMA1_CH7, p.DMA1_CH2);
 
     // A panic or a hang ends in a watchdog reset, which stops the PWM outputs. The watchdog is
     // deliberately not frozen while debugging: a halted core would leave the motors running, so
@@ -57,6 +60,7 @@ async fn main(spawner: Spawner) {
         enable_switch,
         watchdog
     )));
+    high_priority.spawn(unwrap!(imu::imu_task(imu)));
 
     spawner.spawn(unwrap!(power::power_task(adc, p.PB0, buzzer)));
     spawner.spawn(unwrap!(indicators::button_task(button)));

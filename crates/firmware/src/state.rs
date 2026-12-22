@@ -18,6 +18,13 @@ pub struct ControlSnapshot {
     pub output: ChassisOutput,
 }
 
+/// The state of the IMU.
+#[derive(Clone, Copy)]
+pub struct ImuSnapshot {
+    pub calibrating: bool,
+    pub fault: bool,
+}
+
 #[derive(Clone, Copy)]
 pub struct BatterySnapshot {
     pub status: BatteryStatus,
@@ -47,6 +54,11 @@ pub static SETTINGS: Shared<ManualSettings> = Shared::new(ManualSettings::DEFAUL
 
 pub static CONTROL: Shared<ControlSnapshot> = Shared::new(ControlSnapshot {
     output: ChassisOutput::STOPPED,
+});
+
+pub static IMU: Shared<ImuSnapshot> = Shared::new(ImuSnapshot {
+    calibrating: true,
+    fault: false,
 });
 
 pub static BATTERY: Shared<BatterySnapshot> = Shared::new(BatterySnapshot {

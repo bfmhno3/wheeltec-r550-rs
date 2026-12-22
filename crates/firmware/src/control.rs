@@ -13,7 +13,7 @@ use r550_core::kinematics::CONTROL_PERIOD_S;
 
 use crate::encoders::Encoders;
 use crate::motors::Motors;
-use crate::state::{self, BATTERY, CONTROL, ControlSnapshot, SETTINGS};
+use crate::state::{self, BATTERY, CONTROL, ControlSnapshot, IMU, SETTINGS};
 
 pub static EXECUTOR: InterruptExecutor = InterruptExecutor::new();
 
@@ -42,7 +42,7 @@ pub async fn control_task(
             command: command.map(|(_, velocity)| velocity),
             enable_switch: enable_switch.is_high(),
             battery_low: BATTERY.get().status == BatteryStatus::Cutoff,
-            calibrating: false,
+            calibrating: IMU.get().calibrating,
             gains: SETTINGS.get().gains,
         });
         motors.apply(output.drive);
