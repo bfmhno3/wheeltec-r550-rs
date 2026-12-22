@@ -8,7 +8,7 @@ The current firmware only configures the clocks, blinks the LED and logs. Motor 
 
 - `crates/core` (`r550-core`): hardware-independent `no_std` logic such as kinematics, PID, attitude estimation and protocol codecs. Unit-tested on the host.
 - `crates/firmware` (`r550-firmware`): Embassy application and board support. `src/board.rs` owns the clock setup.
-- `docs/c30d-v1_0.md`: schematic summary (Chinese) and the source of truth for pins.
+- `docs/c30d-v1_0.md`: schematic summary (Chinese) and the source of truth for pins. Check it against the schematic in `docs/vendor/` when in doubt.
 
 ## Setup
 
