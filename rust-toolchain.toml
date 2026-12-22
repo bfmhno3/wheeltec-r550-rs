@@ -1,0 +1,5 @@
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rust-analyzer", "rust-src", "rustfmt"]
+targets = ["thumbv7em-none-eabihf"]
