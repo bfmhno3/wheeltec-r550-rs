@@ -3,10 +3,17 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod arbiter;
 pub mod battery;
+pub mod bluetooth;
 pub mod chassis;
+pub mod imu;
 pub mod kinematics;
+pub mod manual;
 pub mod odometry;
+pub mod ps2;
 pub mod ramp;
+pub mod rc;
 pub mod speed_loop;
 pub mod stall;
+pub mod text;
