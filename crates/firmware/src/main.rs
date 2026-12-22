@@ -2,10 +2,12 @@
 #![no_main]
 
 mod board;
+mod can;
 mod control;
 mod encoders;
 mod imu;
 mod indicators;
+mod link;
 mod motors;
 mod power;
 mod state;
@@ -14,12 +16,15 @@ use defmt::{info, unwrap};
 use defmt_rtt as _;
 use embassy_executor::Spawner;
 use embassy_stm32::adc::Adc;
+use embassy_stm32::can::Can;
 use embassy_stm32::gpio::{Input, Level, Output, Pull, Speed};
 use embassy_stm32::interrupt::{self, InterruptExt, Priority};
 use embassy_stm32::rcc;
 use embassy_stm32::wdg::IndependentWatchdog;
 use panic_probe as _;
+use r550_core::arbiter::Source;
 
+use crate::board::{Irqs, buffered_uart};
 use crate::encoders::Encoders;
 use crate::imu::Mpu6050;
 use crate::motors::Motors;
@@ -45,6 +50,10 @@ async fn main(spawner: Spawner) {
     let buzzer = Output::new(p.PA8, Level::Low, Speed::Low);
     let adc = Adc::new(p.ADC1);
     let imu = Mpu6050::new(p.I2C2, p.PB10, p.PB11, p.DMA1_CH7, p.DMA1_CH2);
+    let usart3 = buffered_uart!(p.USART3, rx: p.PD9, tx: p.PD8, baud: 115_200);
+    let usart1 = buffered_uart!(p.USART1, rx: p.PA10, tx: p.PA9, baud: 115_200);
+    let uart5 = buffered_uart!(p.UART5, rx: p.PD2, tx: p.PC12, baud: 115_200);
+    let can = Can::new(p.CAN1, p.PD0, p.PD1, Irqs);
 
     // A panic or a hang ends in a watchdog reset, which stops the PWM outputs. The watchdog is
     // deliberately not frozen while debugging: a halted core would leave the motors running, so
@@ -65,4 +74,14 @@ async fn main(spawner: Spawner) {
     spawner.spawn(unwrap!(power::power_task(adc, p.PB0, buzzer)));
     spawner.spawn(unwrap!(indicators::button_task(button)));
     spawner.spawn(unwrap!(indicators::led_task(led)));
+    for (uart, source) in [
+        (usart3, Source::Usart3),
+        (usart1, Source::Usart1),
+        (uart5, Source::Uart5),
+    ] {
+        let (tx, rx) = uart.split();
+        spawner.spawn(unwrap!(link::link_rx_task(rx, source)));
+        spawner.spawn(unwrap!(link::link_tx_task(tx)));
+    }
+    spawner.spawn(unwrap!(can::can_task(can)));
 }

@@ -40,7 +40,7 @@ pub async fn power_task(
         let mv = read_battery_mv(&mut adc, &mut battery_pin);
         let previous = status;
         status = monitor.update(mv.into());
-        BATTERY.set(BatterySnapshot { status });
+        BATTERY.set(BatterySnapshot { mv, status });
         if status != previous {
             info!("battery: {} mV", mv);
         }

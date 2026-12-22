@@ -11,22 +11,33 @@ use r550_core::battery::BatteryStatus;
 use r550_core::chassis::ChassisOutput;
 use r550_core::kinematics::BodyVelocity;
 use r550_core::manual::ManualSettings;
+use r550_core::odometry::Odometry;
 
 /// What the control loop saw in its latest period.
 #[derive(Clone, Copy)]
 pub struct ControlSnapshot {
+    /// Time since boot.
+    pub time_us: u64,
     pub output: ChassisOutput,
+    pub odometry: Odometry,
+    pub source: Option<Source>,
+    pub enable_switch: bool,
 }
 
-/// The state of the IMU.
+/// The latest IMU sample, with the gyro bias removed.
 #[derive(Clone, Copy)]
 pub struct ImuSnapshot {
     pub calibrating: bool,
     pub fault: bool,
+    pub gyro_rad_s: [f32; 3],
+    pub accel_m_s2: [f32; 3],
+    /// Body to world, w first.
+    pub quaternion: [f32; 4],
 }
 
 #[derive(Clone, Copy)]
 pub struct BatterySnapshot {
+    pub mv: u16,
     pub status: BatteryStatus,
 }
 
@@ -53,20 +64,40 @@ static COMMANDS: Mutex<CriticalSectionRawMutex, RefCell<Arbiter>> =
 pub static SETTINGS: Shared<ManualSettings> = Shared::new(ManualSettings::DEFAULT);
 
 pub static CONTROL: Shared<ControlSnapshot> = Shared::new(ControlSnapshot {
+    time_us: 0,
     output: ChassisOutput::STOPPED,
+    odometry: Odometry::new(),
+    source: None,
+    enable_switch: false,
 });
 
 pub static IMU: Shared<ImuSnapshot> = Shared::new(ImuSnapshot {
     calibrating: true,
     fault: false,
+    gyro_rad_s: [0.0; 3],
+    accel_m_s2: [0.0; 3],
+    quaternion: [1.0, 0.0, 0.0, 0.0],
 });
 
 pub static BATTERY: Shared<BatterySnapshot> = Shared::new(BatterySnapshot {
+    mv: 0,
     status: BatteryStatus::Cutoff,
 });
 
 /// Requests a new gyroscope calibration.
 pub static CALIBRATE: Signal<CriticalSectionRawMutex, ()> = Signal::new();
+
+/// Stores the latest command of `source`; `None` gives up control at once.
+pub fn submit(source: Source, command: Option<BodyVelocity>) {
+    let now_us = Instant::now().as_micros();
+    COMMANDS.lock(|arbiter| {
+        let mut arbiter = arbiter.borrow_mut();
+        match command {
+            Some(velocity) => arbiter.submit(source, velocity, now_us),
+            None => arbiter.release(source),
+        }
+    });
+}
 
 /// The command in control right now.
 pub fn select_command() -> Option<(Source, BodyVelocity)> {

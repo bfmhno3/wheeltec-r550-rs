@@ -23,6 +23,7 @@ embassy-executor = { version = "0.10", features = [
   "executor-thread",
   "platform-cortex-m",
 ] }
+embassy-futures = "0.1.2"
 embassy-stm32 = { version = "0.6", features = [
   "defmt",
   "memory-x",
@@ -35,5 +36,7 @@ embassy-time = { version = "0.5.2", features = [
   "defmt-timestamp-uptime",
   "tick-hz-1_000_000",
 ] }
+embedded-io-async = "0.7"
 panic-probe = { version = "1.0", features = ["print-defmt"] }
 r550-core = { path = "../core", version = "0.0.0" }
+static_cell = "2.1.1"

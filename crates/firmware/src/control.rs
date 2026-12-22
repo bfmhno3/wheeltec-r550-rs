@@ -6,7 +6,7 @@ use embassy_stm32::gpio::Input;
 use embassy_stm32::interrupt;
 use embassy_stm32::peripherals::IWDG;
 use embassy_stm32::wdg::IndependentWatchdog;
-use embassy_time::{Duration, Ticker};
+use embassy_time::{Duration, Instant, Ticker};
 use r550_core::battery::BatteryStatus;
 use r550_core::chassis::{Chassis, ChassisInput, MotionState};
 use r550_core::kinematics::CONTROL_PERIOD_S;
@@ -37,16 +37,23 @@ pub async fn control_task(
     loop {
         ticker.next().await;
         let command = state::select_command();
+        let enabled = enable_switch.is_high();
         let output = chassis.step(&ChassisInput {
             wheel_delta_counts: encoders.delta(),
             command: command.map(|(_, velocity)| velocity),
-            enable_switch: enable_switch.is_high(),
+            enable_switch: enabled,
             battery_low: BATTERY.get().status == BatteryStatus::Cutoff,
             calibrating: IMU.get().calibrating,
             gains: SETTINGS.get().gains,
         });
         motors.apply(output.drive);
-        CONTROL.set(ControlSnapshot { output });
+        CONTROL.set(ControlSnapshot {
+            time_us: Instant::now().as_micros(),
+            output,
+            odometry: chassis.odometry(),
+            source: command.map(|(source, _)| source),
+            enable_switch: enabled,
+        });
         watchdog.pet();
 
         if output.state != state {

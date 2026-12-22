@@ -196,6 +196,9 @@ pub async fn imu_task(mut imu: Mpu6050<'static>) {
             snapshot = ImuSnapshot {
                 calibrating,
                 fault: false,
+                gyro_rad_s,
+                accel_m_s2,
+                quaternion: attitude.quaternion(),
             };
             IMU.set(snapshot);
         }
