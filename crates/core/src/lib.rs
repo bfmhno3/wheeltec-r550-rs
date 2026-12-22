@@ -6,11 +6,13 @@
 pub mod arbiter;
 pub mod battery;
 pub mod bluetooth;
+pub mod can_frame;
 pub mod chassis;
 pub mod imu;
 pub mod kinematics;
 pub mod manual;
 pub mod odometry;
+pub mod protocol;
 pub mod ps2;
 pub mod ramp;
 pub mod rc;
