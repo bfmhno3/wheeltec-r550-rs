@@ -4,7 +4,7 @@
 
 Pure Rust firmware for the WHEELTEC R550 three-wheel omni robot. The controller is the C30D board (REV 1.0) with an STM32F407VET6: Cortex-M4F at 168 MHz, 512 KiB flash, 128 KiB SRAM plus 64 KiB CCM RAM.
 
-The current firmware only configures the clocks, blinks the LED and logs. Motor control, attitude estimation, the remote controller and the Raspberry Pi link are planned. SLAM runs on the Raspberry Pi, not on this MCU.
+The firmware drives the wheels in closed loop, estimates attitude and odometry, takes commands from a PS2 pad, an RC receiver, the Bluetooth app, three serial ports and CAN, shows status on the OLED and has a power-on self-test. `docs/protocol.md` describes the serial link to the Raspberry Pi. SLAM runs on the Raspberry Pi, not on this MCU.
 
 - `crates/core` (`r550-core`): hardware-independent `no_std` logic such as kinematics, PID, attitude estimation and protocol codecs. Unit-tested on the host.
 - `crates/firmware` (`r550-firmware`): Embassy application and board support. `src/board.rs` owns the clock setup.

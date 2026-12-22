@@ -34,6 +34,8 @@ pub async fn control_task(
     let mut chassis = Chassis::new();
     let mut state = MotionState::default();
     let mut ticker = Ticker::every(Duration::from_millis((CONTROL_PERIOD_S * 1_000.0) as u64));
+    // Forget counts from before the loop ran, such as from the self-test.
+    encoders.delta();
     loop {
         ticker.next().await;
         let command = state::select_command();
