@@ -46,7 +46,7 @@ Timer allocation is fixed by the board routing:
 - PB8/PB9 can also map to TIM4. Do not use that mapping; TIM4 is encoder C.
 - PA13/PA14 are SWD. Never reconfigure them.
 - CCM RAM is not reachable by DMA. Do not place DMA buffers there.
-- On REV 1.0, PD3 reads the enable switch SW3, and the buzzer (net `ON`) reaches only H1 pin 4, not the MCU. WHEELTEC sample code for C30D V2.0 targets another board revision, so check pins against `docs/`.
+- On REV 1.0, PD3 reads the enable switch SW3, and the buzzer (net `ON`) reaches only H1 pin 4, not the MCU: PA8 drives it only with H1-2 jumpered to H1-4. WHEELTEC sample code for C30D V2.0 targets another board revision, so check pins against `docs/`.
 
 ## Architecture rules
 
