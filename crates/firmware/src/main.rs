@@ -1,6 +1,7 @@
 #![no_std]
 #![no_main]
 
+mod bluetooth;
 mod board;
 mod can;
 mod control;
@@ -10,6 +11,8 @@ mod indicators;
 mod link;
 mod motors;
 mod power;
+mod ps2;
+mod rc;
 mod state;
 
 use defmt::{info, unwrap};
@@ -28,6 +31,7 @@ use crate::board::{Irqs, buffered_uart};
 use crate::encoders::Encoders;
 use crate::imu::Mpu6050;
 use crate::motors::Motors;
+use crate::ps2::Ps2Bus;
 
 /// The control loop pets the watchdog every 10 ms.
 const WATCHDOG_TIMEOUT_US: u32 = 100_000;
@@ -54,6 +58,8 @@ async fn main(spawner: Spawner) {
     let usart1 = buffered_uart!(p.USART1, rx: p.PA10, tx: p.PA9, baud: 115_200);
     let uart5 = buffered_uart!(p.UART5, rx: p.PD2, tx: p.PC12, baud: 115_200);
     let can = Can::new(p.CAN1, p.PD0, p.PD1, Irqs);
+    let usart2 = buffered_uart!(p.USART2, rx: p.PD6, tx: p.PD5, baud: 9_600);
+    let ps2 = Ps2Bus::new(p.PE8, p.PE10, p.PE12, p.PE15);
 
     // A panic or a hang ends in a watchdog reset, which stops the PWM outputs. The watchdog is
     // deliberately not frozen while debugging: a halted core would leave the motors running, so
@@ -84,4 +90,10 @@ async fn main(spawner: Spawner) {
         spawner.spawn(unwrap!(link::link_tx_task(tx)));
     }
     spawner.spawn(unwrap!(can::can_task(can)));
+    let (tx, rx) = usart2.split();
+    spawner.spawn(unwrap!(bluetooth::bluetooth_rx_task(rx)));
+    spawner.spawn(unwrap!(bluetooth::bluetooth_tx_task(tx)));
+    spawner.spawn(unwrap!(ps2::ps2_task(ps2)));
+    rc::start(p.TIM8, p.PC6, p.PC7, p.PC8, p.PC9);
+    spawner.spawn(unwrap!(rc::rc_task()));
 }

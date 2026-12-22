@@ -37,7 +37,7 @@ Timer allocation is fixed by the board routing:
 | TIM3 | Encoder B | PB4/PB5 |
 | TIM4 | Encoder C | PB6/PB7 |
 | TIM5 | Encoder D | PA0/PA1 |
-| TIM8 | Servos J1, J2, J4, J5 | PC6, PC7, PC8, PC9 |
+| TIM8 | RC receiver capture on J1, J2, J4, J5 | PC6, PC7, PC8, PC9 |
 | TIM9 | Motor B PWM | PE5/PE6 |
 | TIM10, TIM11 | Motor A PWM | PB8, PB9 |
 | TIM12 | Embassy time driver | none |

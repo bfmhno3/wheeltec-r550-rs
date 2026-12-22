@@ -37,6 +37,7 @@ bind_interrupts!(pub struct Irqs {
     USART1 => usart::BufferedInterruptHandler<peripherals::USART1>;
     USART3 => usart::BufferedInterruptHandler<peripherals::USART3>;
     UART5 => usart::BufferedInterruptHandler<peripherals::UART5>;
+    USART2 => usart::BufferedInterruptHandler<peripherals::USART2>;
     CAN1_TX => can::TxInterruptHandler<peripherals::CAN1>;
     CAN1_RX0 => can::Rx0InterruptHandler<peripherals::CAN1>;
     CAN1_RX1 => can::Rx1InterruptHandler<peripherals::CAN1>;
