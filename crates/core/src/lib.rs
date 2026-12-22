@@ -4,8 +4,10 @@
 #![forbid(unsafe_code)]
 
 pub mod arbiter;
+pub mod attitude;
 pub mod battery;
 pub mod bluetooth;
+pub mod button;
 pub mod can_frame;
 pub mod chassis;
 pub mod imu;
