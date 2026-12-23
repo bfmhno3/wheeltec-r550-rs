@@ -1,4 +1,6 @@
 /target
+__pycache__/
 /.direnv
 /result
 /result-*
+/docs/vendor/r550-omni.stp

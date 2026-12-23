@@ -43,6 +43,10 @@ deny:
 # Run every check that needs no hardware
 check: fmt-check typos lint test build deny
 
+# Regenerate urdf/ from the vendor STEP file
+urdf:
+    FREECAD_USER_HOME="$(mktemp -d)" QT_QPA_PLATFORM=offscreen nix develop .#cad -c freecad tools/step_to_urdf.py
+
 # Flash over ST-Link and stream defmt logs
 flash:
     cargo run --locked -p r550-firmware --release

@@ -45,6 +45,9 @@
             pkgs.typos
           ];
         };
+        cad = pkgs.mkShell {
+          packages = [ pkgs.freecad ];
+        };
       });
     };
 }
