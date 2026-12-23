@@ -17,7 +17,7 @@ use r550_core::arbiter::Source;
 use r550_core::manual::ManualHold;
 use r550_core::rc::{PulseDecoder, RcControl};
 
-use crate::state::{self, SETTINGS};
+use crate::state::{self, RC_CHANNELS_US, SETTINGS};
 
 /// Receiver channels 1 to 4 arrive on timer channels 1 to 4.
 const CHANNELS: [Channel; 4] = [Channel::Ch1, Channel::Ch2, Channel::Ch3, Channel::Ch4];
@@ -121,7 +121,9 @@ pub async fn rc_task() {
     loop {
         ticker.next().await;
         // Without a command nothing is submitted, and the previous one times out.
-        if let Some(velocity) = control.update(channel_widths(), &SETTINGS.get()) {
+        let channels = channel_widths();
+        RC_CHANNELS_US.set(channels);
+        if let Some(velocity) = control.update(channels, &SETTINGS.get()) {
             let command = hold.update(velocity.into(), Instant::now().as_micros());
             state::submit(Source::Rc, command);
         }

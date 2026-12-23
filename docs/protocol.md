@@ -25,9 +25,13 @@ A frame on the wire is `COBS(payload || crc16_le) || 0x00`.
 
 A command is valid for 500 ms, so send at 10 Hz or faster. The robot stops when commands time out.
 
+## Robot to host
+
+The robot sends a state frame and then a diagnostics frame on every port at 50 Hz. Hosts must ignore frame types they do not know.
+
 ## State, robot to host (type `0x81`, 92 bytes)
 
-Sent on every port at 50 Hz. The wire length is at most 96 bytes.
+The wire length is at most 96 bytes.
 
 |Offset|Type|Field|
 |---|---|---|

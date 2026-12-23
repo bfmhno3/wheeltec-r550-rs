@@ -12,6 +12,7 @@ use r550_core::chassis::ChassisOutput;
 use r550_core::manual::ManualSettings;
 use r550_core::motion::MotionCommand;
 use r550_core::odometry::Odometry;
+use r550_core::ps2::PadState;
 
 /// What the control loop saw in its latest period.
 #[derive(Clone, Copy)]
@@ -21,6 +22,8 @@ pub struct ControlSnapshot {
     pub output: ChassisOutput,
     pub odometry: Odometry,
     pub source: Option<Source>,
+    /// The command in control, `None` when no source is alive.
+    pub command: Option<MotionCommand>,
     pub enable_switch: bool,
 }
 
@@ -68,8 +71,15 @@ pub static CONTROL: Shared<ControlSnapshot> = Shared::new(ControlSnapshot {
     output: ChassisOutput::STOPPED,
     odometry: Odometry::new(),
     source: None,
+    command: None,
     enable_switch: false,
 });
+
+/// The latest PS2 reply, unfiltered.
+pub static PS2_PAD: Shared<Option<PadState>> = Shared::new(None);
+
+/// Widths of RC channels 1 to 4, `None` without a signal.
+pub static RC_CHANNELS_US: Shared<Option<[u16; 4]>> = Shared::new(None);
 
 pub static IMU: Shared<ImuSnapshot> = Shared::new(ImuSnapshot {
     calibrating: true,

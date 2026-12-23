@@ -54,6 +54,7 @@ pub async fn control_task(
             output,
             odometry: chassis.odometry(),
             source: command.map(|(source, _)| source),
+            command: command.map(|(_, command)| command),
             enable_switch: enabled,
         });
         watchdog.pet();

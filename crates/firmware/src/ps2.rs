@@ -9,7 +9,7 @@ use r550_core::arbiter::Source;
 use r550_core::manual::ManualHold;
 use r550_core::ps2::{LOSS_FRAMES, Ps2Control, Reply, decode};
 
-use crate::state::{self, CONTROL, SETTINGS};
+use crate::state::{self, CONTROL, PS2_PAD, SETTINGS};
 
 const HALF_BIT: Duration = Duration::from_micros(5);
 const BYTE_GAP_US: u64 = 16;
@@ -113,6 +113,7 @@ pub async fn ps2_task(mut bus: Ps2Bus<'static>) {
             Reply::Pad(pad) => Some(pad),
             Reply::NotAnalog | Reply::Disconnected => None,
         };
+        PS2_PAD.set(pad);
         let output = CONTROL.get().output;
         let mut settings = SETTINGS.get();
         let command = control.update(pad, output.state.motion_allowed(), &mut settings);
