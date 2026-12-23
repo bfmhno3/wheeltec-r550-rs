@@ -3,5 +3,18 @@
   // builds the host viewer and its dependencies for the MCU. `just ra-check` splits them.
   "rust-analyzer.cargo.allTargets": false,
   "rust-analyzer.cargo.buildScripts.overrideCommand": ["just", "ra-check"],
-  "rust-analyzer.check.overrideCommand": ["just", "ra-check"]
+  "rust-analyzer.check.overrideCommand": ["just", "ra-check"],
+  // The default target is the MCU, which has no test harness, so tests run on the host.
+  "rust-analyzer.runnables.test.overrideCommand": [
+    "cargo",
+    "test",
+    "--target",
+    "host-tuple",
+    "--package",
+    "${package}",
+    "${target_arg}",
+    "${target}",
+    "--",
+    "${executable_args}"
+  ]
 }
