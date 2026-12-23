@@ -47,6 +47,13 @@ pub enum MotionState {
     Driving,
 }
 
+impl MotionState {
+    /// No safety condition is holding the motors.
+    pub fn motion_allowed(self) -> bool {
+        matches!(self, Self::Idle | Self::Driving)
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ChassisOutput {
     pub drive: WheelDrive,

@@ -45,26 +45,30 @@ impl VelocityRamp {
             c.vy_m_s += dy * max / distance;
         }
 
-        let dw = target.wz_rad_s - c.wz_rad_s;
-        let slowing =
-            target.wz_rad_s.abs() < c.wz_rad_s.abs() || target.wz_rad_s * c.wz_rad_s < 0.0;
-        let max = CONTROL_PERIOD_S
-            * if slowing {
-                ANGULAR_DECEL_RAD_S2
-            } else {
-                ANGULAR_ACCEL_RAD_S2
-            };
-        if dw.abs() <= max {
-            c.wz_rad_s = target.wz_rad_s;
-        } else {
-            c.wz_rad_s += max * dw.signum();
-        }
+        c.wz_rad_s = step_angular(c.wz_rad_s, target.wz_rad_s);
 
         self.current
     }
 
     pub fn reset(&mut self) {
         self.current = BodyVelocity::ZERO;
+    }
+}
+
+/// Advances an angular velocity one control period toward `target_rad_s`.
+pub(crate) fn step_angular(current_rad_s: f32, target_rad_s: f32) -> f32 {
+    let dw = target_rad_s - current_rad_s;
+    let slowing = target_rad_s.abs() < current_rad_s.abs() || target_rad_s * current_rad_s < 0.0;
+    let max = CONTROL_PERIOD_S
+        * if slowing {
+            ANGULAR_DECEL_RAD_S2
+        } else {
+            ANGULAR_ACCEL_RAD_S2
+        };
+    if dw.abs() <= max {
+        target_rad_s
+    } else {
+        current_rad_s + max * dw.signum()
     }
 }
 

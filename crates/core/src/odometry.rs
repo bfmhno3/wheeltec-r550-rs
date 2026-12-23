@@ -37,12 +37,18 @@ impl Odometry {
         let (sin, cos) = (sinf(heading), cosf(heading));
         self.x_m += step.vx_m_s * cos - step.vy_m_s * sin;
         self.y_m += step.vx_m_s * sin + step.vy_m_s * cos;
-        self.yaw_rad += step.wz_rad_s;
-        if self.yaw_rad > PI {
-            self.yaw_rad -= TAU;
-        } else if self.yaw_rad <= -PI {
-            self.yaw_rad += TAU;
-        }
+        self.yaw_rad = wrap_angle(self.yaw_rad + step.wz_rad_s);
+    }
+}
+
+/// Brings an angle at most one turn out of range back into (-pi, pi].
+pub(crate) fn wrap_angle(angle_rad: f32) -> f32 {
+    if angle_rad > PI {
+        angle_rad - TAU
+    } else if angle_rad <= -PI {
+        angle_rad + TAU
+    } else {
+        angle_rad
     }
 }
 

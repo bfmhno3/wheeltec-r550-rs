@@ -7,7 +7,6 @@ use embassy_stm32::can::{Can, CanRx, CanTx, Fifo, Frame, Id, StandardId};
 use embassy_time::{Duration, Ticker, Timer};
 use r550_core::arbiter::Source;
 use r550_core::can_frame::{CanState, decode_command, encode_state};
-use r550_core::chassis::MotionState;
 
 use crate::state::{self, BATTERY, CONTROL, IMU};
 
@@ -67,10 +66,7 @@ async fn transmit(mut tx: CanTx<'_>) {
         let control = CONTROL.get();
         let imu = IMU.get();
         let frames = encode_state(&CanState {
-            motion_allowed: matches!(
-                control.output.state,
-                MotionState::Idle | MotionState::Driving
-            ),
+            motion_allowed: control.output.state.motion_allowed(),
             velocity: control.output.velocity,
             accel_m_s2: imu.accel_m_s2,
             gyro_rad_s: imu.gyro_rad_s,

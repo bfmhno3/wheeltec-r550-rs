@@ -138,7 +138,7 @@ impl StatusFlags {
     pub fn bits(self) -> u16 {
         let flags = [
             self.enable_switch,
-            matches!(self.state, MotionState::Idle | MotionState::Driving),
+            self.state.motion_allowed(),
             self.calibrating,
             self.low_battery,
             self.stalled[0],
