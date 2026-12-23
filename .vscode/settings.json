@@ -1,0 +1,7 @@
+{
+  // The workspace mixes MCU and host crates, so one `cargo check --workspace --all-targets`
+  // builds the host viewer and its dependencies for the MCU. `just ra-check` splits them.
+  "rust-analyzer.cargo.allTargets": false,
+  "rust-analyzer.cargo.buildScripts.overrideCommand": ["just", "ra-check"],
+  "rust-analyzer.check.overrideCommand": ["just", "ra-check"]
+}

@@ -29,6 +29,16 @@ lint:
     cargo clippy --locked -p r550-core --target host-tuple --all-targets -- -D warnings
     cargo clippy --locked -p r550-viz --target host-tuple --all-targets -- -D warnings
 
+# Check each crate for its own target, with JSON diagnostics for rust-analyzer
+ra-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    args=(--keep-going --message-format=json)
+    status=0
+    cargo check "${args[@]}" --workspace --exclude r550-viz || status=$?
+    cargo check "${args[@]}" -p r550-core -p r550-viz --target host-tuple --all-targets
+    exit "$status"
+
 # Run host unit tests
 test:
     cargo test --locked -p r550-core -p r550-viz --target host-tuple
