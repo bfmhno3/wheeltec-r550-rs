@@ -4,8 +4,8 @@ use crate::kinematics::{
     BodyVelocity, CONTROL_PERIOD_S, MAX_WHEEL_SPEED_M_S, METERS_PER_COUNT, forward, inverse,
     limit_wheel_speeds,
 };
+use crate::motion::{MotionCommand, MotionPlanner};
 use crate::odometry::Odometry;
-use crate::ramp::VelocityRamp;
 use crate::speed_loop::{SpeedGains, SpeedLoop};
 use crate::stall::StallDetector;
 
@@ -20,7 +20,7 @@ pub struct ChassisInput {
     /// Encoder counts since the previous step, positive for positive wheel rotation.
     pub wheel_delta_counts: [i16; 3],
     /// The arbitrated command, `None` when no source is alive.
-    pub command: Option<BodyVelocity>,
+    pub command: Option<MotionCommand>,
     pub enable_switch: bool,
     pub battery_low: bool,
     pub calibrating: bool,
@@ -63,6 +63,8 @@ pub struct ChassisOutput {
     pub measured_m_s: [f32; 3],
     /// Measured chassis velocity.
     pub velocity: BodyVelocity,
+    /// The chassis is in spin mode, including the alignment that ends it.
+    pub spinning: bool,
 }
 
 impl ChassisOutput {
@@ -74,12 +76,13 @@ impl ChassisOutput {
         target_m_s: [0.0; 3],
         measured_m_s: [0.0; 3],
         velocity: BodyVelocity::ZERO,
+        spinning: false,
     };
 }
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Chassis {
-    ramp: VelocityRamp,
+    planner: MotionPlanner,
     loops: [SpeedLoop; 3],
     stall: [StallDetector; 3],
     odometry: Odometry,
@@ -92,7 +95,7 @@ pub struct Chassis {
 impl Chassis {
     pub const fn new() -> Self {
         Self {
-            ramp: VelocityRamp::new(),
+            planner: MotionPlanner::new(),
             loops: [SpeedLoop::new(); 3],
             stall: [StallDetector::new(); 3],
             odometry: Odometry::new(),
@@ -140,7 +143,7 @@ impl Chassis {
             None
         };
         if let Some(state) = blocked {
-            self.ramp.reset();
+            self.planner.reset();
             self.stop_loops();
             self.still_ticks = 0;
             output.state = state;
@@ -154,12 +157,15 @@ impl Chassis {
         }
         self.blocked_ticks = 0;
 
-        let target = input.command.unwrap_or(BodyVelocity::ZERO);
-        let ramped = self.ramp.step(target);
-        output.target_m_s = limit_wheel_speeds(inverse(ramped), MAX_WHEEL_SPEED_M_S);
+        let command = input.command.unwrap_or_default();
+        let planned =
+            self.planner
+                .step(command, self.odometry.yaw_rad, input.gains.tracking_lag_s());
+        output.spinning = self.planner.is_spinning();
+        output.target_m_s = limit_wheel_speeds(inverse(planned), MAX_WHEEL_SPEED_M_S);
 
-        let still = target == BodyVelocity::ZERO
-            && ramped == BodyVelocity::ZERO
+        let still = command.velocity == BodyVelocity::ZERO
+            && planned == BodyVelocity::ZERO
             && measured_m_s.iter().all(|m| m.abs() < STILL_M_S);
         self.still_ticks = if still {
             self.still_ticks.saturating_add(1)
@@ -190,7 +196,9 @@ impl Chassis {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::motion::{SPIN_RATE_RAD_S, SpinMode};
     use crate::speed_loop::PWM_PERIOD_COUNTS;
+    use libm::{atan2f, sqrtf};
 
     /// First-order motors with encoders, closed around the controller.
     #[derive(Default)]
@@ -223,7 +231,7 @@ mod tests {
 
     fn enabled(command: Option<BodyVelocity>) -> ChassisInput {
         ChassisInput {
-            command,
+            command: command.map(MotionCommand::from),
             enable_switch: true,
             ..ChassisInput::default()
         }
@@ -326,5 +334,159 @@ mod tests {
         let gains = SpeedGains::DEFAULT;
         let limit = ((gains.kp + gains.ki) * 0.01) as i16;
         assert!(duty.iter().all(|d| d.abs() <= limit), "{duty:?}");
+    }
+
+    fn spinning(spin: SpinMode, vx_m_s: f32, vy_m_s: f32, wz_rad_s: f32) -> ChassisInput {
+        ChassisInput {
+            command: Some(MotionCommand {
+                velocity: BodyVelocity {
+                    vx_m_s,
+                    vy_m_s,
+                    wz_rad_s,
+                },
+                spin,
+            }),
+            ..enabled(None)
+        }
+    }
+
+    #[test]
+    fn drives_a_straight_line_while_spinning() {
+        let mut rig = Rig::default();
+        let input = spinning(SpinMode::On, 0.4, 0.0, 0.0);
+        for _ in 0..500 {
+            rig.step(input);
+        }
+        let start = rig.chassis.odometry();
+        let mut wz_sum = 0.0;
+        for _ in 0..1_000 {
+            wz_sum += rig.step(input).velocity.wz_rad_s;
+        }
+        let end = rig.chassis.odometry();
+        let (dx, dy) = (end.x_m - start.x_m, end.y_m - start.y_m);
+        let wz = wz_sum / 1_000.0;
+        assert!((wz - SPIN_RATE_RAD_S).abs() < 0.05, "{wz}");
+        assert!(atan2f(dy, dx).abs() < 5_f32.to_radians(), "{dx} {dy}");
+        let length = sqrtf(dx * dx + dy * dy);
+        assert!((3.7..=4.1).contains(&length), "{length}");
+    }
+
+    #[test]
+    fn the_turn_command_curves_the_path_while_spinning() {
+        let mut rig = Rig::default();
+        let input = spinning(SpinMode::On, 0.4, 0.0, 0.5);
+        for _ in 0..743 {
+            rig.step(input);
+        }
+        // One full turn of the heading takes 1257 periods.
+        let (mut min, mut max) = ([f32::MAX; 2], [f32::MIN; 2]);
+        let mut wz_sum = 0.0;
+        for _ in 0..1_257 {
+            wz_sum += rig.step(input).velocity.wz_rad_s;
+            let odometry = rig.chassis.odometry();
+            for (i, position) in [odometry.x_m, odometry.y_m].into_iter().enumerate() {
+                min[i] = min[i].min(position);
+                max[i] = max[i].max(position);
+            }
+        }
+        for i in 0..2 {
+            let extent = max[i] - min[i];
+            assert!((1.5..=1.7).contains(&extent), "{i}: {extent}");
+        }
+        let wz = wz_sum / 1_257.0;
+        assert!((wz - SPIN_RATE_RAD_S).abs() < 0.05, "{wz}");
+    }
+
+    #[test]
+    fn full_translation_keeps_the_spin_rate() {
+        let mut rig = Rig::default();
+        let input = spinning(SpinMode::On, 1.0, 1.0, 0.0);
+        let mut wz_sum = 0.0;
+        for tick in 0..1_000 {
+            let output = rig.step(input);
+            assert!(
+                output.target_m_s.iter().all(|t| t.abs() <= 1.0 + 1e-4),
+                "{:?}",
+                output.target_m_s
+            );
+            if tick >= 500 {
+                wz_sum += output.velocity.wz_rad_s;
+            }
+        }
+        let wz = wz_sum / 500.0;
+        assert!((wz - SPIN_RATE_RAD_S).abs() < 0.05, "{wz}");
+    }
+
+    /// Spins for `ticks`, then aligns with `turn_rad_s` held and checks the end of the spin.
+    fn assert_aligns(ticks: usize, turn_rad_s: f32) {
+        let mut rig = Rig::default();
+        let mut previous = [0.0; 3];
+        for _ in 0..ticks {
+            previous = rig.step(spinning(SpinMode::On, 0.4, 0.0, 0.0)).target_m_s;
+        }
+        let mut step = |rig: &mut Rig, turn_rad_s: f32| {
+            let output = rig.step(spinning(SpinMode::Align, 0.4, 0.0, turn_rad_s));
+            for (target, previous) in output.target_m_s.iter().zip(previous) {
+                let change = (target - previous).abs();
+                // The turn command takes over once the spin has ended.
+                assert!(turn_rad_s != 0.0 || change <= 0.03, "{ticks}: {change}");
+            }
+            previous = output.target_m_s;
+            output
+        };
+        let aligned = (0..400).any(|_| !step(&mut rig, turn_rad_s).spinning);
+        assert!(aligned, "{ticks}");
+        if turn_rad_s != 0.0 {
+            return;
+        }
+        let mut output = ChassisOutput::default();
+        for _ in 0..100 {
+            output = step(&mut rig, 0.0);
+        }
+        let yaw = rig.chassis.odometry().yaw_rad;
+        assert!(yaw.abs() < 5_f32.to_radians(), "{ticks}: {yaw}");
+        let wz = output.velocity.wz_rad_s;
+        assert!(wz.abs() < 0.05, "{ticks}: {wz}");
+    }
+
+    #[test]
+    fn ending_a_spin_faces_the_heading_without_jumps() {
+        for ticks in (400..620).step_by(10) {
+            assert_aligns(ticks, 0.0);
+        }
+    }
+
+    #[test]
+    fn alignment_ignores_the_turn_command() {
+        for ticks in (400..620).step_by(10) {
+            assert_aligns(ticks, SPIN_RATE_RAD_S);
+        }
+    }
+
+    #[test]
+    fn a_timed_out_command_stops_the_spin() {
+        let mut rig = Rig::default();
+        for _ in 0..300 {
+            rig.step(spinning(SpinMode::On, 0.4, 0.0, 0.0));
+        }
+        assert!(!rig.step(enabled(None)).spinning);
+        let idle = (0..200).any(|_| rig.step(enabled(None)).state == MotionState::Idle);
+        assert!(idle);
+    }
+
+    #[test]
+    fn blocking_ends_the_spin() {
+        let mut rig = Rig::default();
+        for _ in 0..300 {
+            rig.step(spinning(SpinMode::On, 0.0, 0.0, 0.0));
+        }
+        let blocked = rig.step(ChassisInput {
+            enable_switch: false,
+            ..spinning(SpinMode::On, 0.0, 0.0, 0.0)
+        });
+        assert!(!blocked.spinning);
+        for _ in 0..300 {
+            assert!(!rig.step(spinning(SpinMode::Align, 0.0, 0.0, 0.0)).spinning);
+        }
     }
 }

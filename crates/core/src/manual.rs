@@ -1,6 +1,7 @@
 //! State shared by the manual inputs: PS2, RC and Bluetooth.
 
 use crate::kinematics::BodyVelocity;
+use crate::motion::{MotionCommand, SpinMode};
 use crate::speed_loop::SpeedGains;
 
 const DEFAULT_SPEED_MM_S: u16 = 500;
@@ -47,14 +48,19 @@ impl ManualHold {
     }
 
     /// `None` means the input gives up control, which hands it back to the host.
-    pub fn update(&mut self, velocity: BodyVelocity, now_us: u64) -> Option<BodyVelocity> {
-        if velocity != BodyVelocity::ZERO {
-            self.last_motion_us = Some(now_us);
-            return Some(velocity);
+    pub fn update(&mut self, command: MotionCommand, now_us: u64) -> Option<MotionCommand> {
+        if command.velocity != BodyVelocity::ZERO || command.spin == SpinMode::On {
+            self.extend(now_us);
+            return Some(command);
         }
         self.last_motion_us
             .is_some_and(|at| now_us.saturating_sub(at) < HOLD_US)
-            .then_some(BodyVelocity::ZERO)
+            .then_some(command)
+    }
+
+    /// Counts as motion, for when the robot moves although the input is centred.
+    pub fn extend(&mut self, now_us: u64) {
+        self.last_motion_us = Some(now_us);
     }
 }
 
@@ -64,18 +70,35 @@ mod tests {
 
     #[test]
     fn holds_zero_for_half_a_second_after_motion() {
-        let motion = BodyVelocity {
+        let motion = MotionCommand::from(BodyVelocity {
             vx_m_s: 0.5,
             ..BodyVelocity::ZERO
+        });
+        let zero = MotionCommand::default();
+        let mut hold = ManualHold::new();
+        assert_eq!(hold.update(zero, 0), None);
+        assert_eq!(hold.update(motion, 1_000), Some(motion));
+        assert_eq!(hold.update(zero, 500_999), Some(zero));
+        assert_eq!(hold.update(zero, 501_000), None);
+    }
+
+    #[test]
+    fn spinning_keeps_control_and_alignment_passes_through() {
+        let on = MotionCommand {
+            spin: SpinMode::On,
+            ..MotionCommand::default()
+        };
+        let align = MotionCommand {
+            spin: SpinMode::Align,
+            ..MotionCommand::default()
         };
         let mut hold = ManualHold::new();
-        assert_eq!(hold.update(BodyVelocity::ZERO, 0), None);
-        assert_eq!(hold.update(motion, 1_000), Some(motion));
-        assert_eq!(
-            hold.update(BodyVelocity::ZERO, 500_999),
-            Some(BodyVelocity::ZERO)
-        );
-        assert_eq!(hold.update(BodyVelocity::ZERO, 501_000), None);
+        assert_eq!(hold.update(on, 0), Some(on));
+        assert_eq!(hold.update(on, 600_000), Some(on));
+        assert_eq!(hold.update(align, 700_000), Some(align));
+        hold.extend(1_000_000);
+        assert_eq!(hold.update(align, 1_499_999), Some(align));
+        assert_eq!(hold.update(align, 1_500_000), None);
     }
 
     #[test]

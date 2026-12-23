@@ -14,6 +14,7 @@ pub mod display;
 pub mod imu;
 pub mod kinematics;
 pub mod manual;
+pub mod motion;
 pub mod odometry;
 pub mod protocol;
 pub mod ps2;

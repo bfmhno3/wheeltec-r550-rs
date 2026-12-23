@@ -42,7 +42,7 @@ pub async fn control_task(
         let enabled = enable_switch.is_high();
         let output = chassis.step(&ChassisInput {
             wheel_delta_counts: encoders.delta(),
-            command: command.map(|(_, velocity)| velocity),
+            command: command.map(|(_, command)| command),
             enable_switch: enabled,
             battery_low: BATTERY.get().status == BatteryStatus::Cutoff,
             calibrating: IMU.get().calibrating,

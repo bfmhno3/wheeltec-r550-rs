@@ -30,7 +30,7 @@ pub async fn bluetooth_rx_task(mut rx: BufferedUartRx<'static>) {
             SETTINGS.set(settings);
             match event {
                 Some(Event::Motion(velocity)) => {
-                    let command = hold.update(velocity, Instant::now().as_micros());
+                    let command = hold.update(velocity.into(), Instant::now().as_micros());
                     state::submit(Source::Bluetooth, command);
                 }
                 Some(Event::SendParameters) => SEND_PARAMETERS.signal(()),

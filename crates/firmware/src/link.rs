@@ -20,7 +20,7 @@ pub async fn link_rx_task(mut rx: BufferedUartRx<'static>, source: Source) {
         };
         for &byte in &buffer[..len] {
             if let Some(velocity) = decoder.push(byte) {
-                state::submit(source, Some(velocity));
+                state::submit(source, Some(velocity.into()));
             }
         }
     }

@@ -44,7 +44,7 @@ async fn receive(mut rx: CanRx<'_>) {
                     Id::Standard(id) if id.as_raw() == COMMAND_ID
                 ) && !frame.header().rtr();
                 if is_command && let Some(velocity) = decode_command(frame.data()) {
-                    state::submit(Source::Can, Some(velocity));
+                    state::submit(Source::Can, Some(velocity.into()));
                 }
             }
             Err(error) => {

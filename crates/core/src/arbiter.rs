@@ -1,6 +1,6 @@
 //! Chooses which command source drives the robot.
 
-use crate::kinematics::BodyVelocity;
+use crate::motion::MotionCommand;
 
 /// Command sources. A lower number wins.
 #[repr(u8)]
@@ -28,7 +28,7 @@ impl Source {
 #[derive(Clone, Copy, Debug)]
 struct Slot {
     source: Source,
-    velocity: BodyVelocity,
+    command: MotionCommand,
     at_us: u64,
 }
 
@@ -43,10 +43,10 @@ impl Arbiter {
         Self { slots: [None; 7] }
     }
 
-    pub fn submit(&mut self, source: Source, velocity: BodyVelocity, now_us: u64) {
+    pub fn submit(&mut self, source: Source, command: MotionCommand, now_us: u64) {
         self.slots[source as usize - 1] = Some(Slot {
             source,
-            velocity,
+            command,
             at_us: now_us,
         });
     }
@@ -56,24 +56,26 @@ impl Arbiter {
     }
 
     /// The command of the highest priority source that has not timed out.
-    pub fn select(&self, now_us: u64) -> Option<(Source, BodyVelocity)> {
+    pub fn select(&self, now_us: u64) -> Option<(Source, MotionCommand)> {
         self.slots
             .iter()
             .flatten()
             .find(|slot| now_us.saturating_sub(slot.at_us) < slot.source.timeout_us())
-            .map(|slot| (slot.source, slot.velocity))
+            .map(|slot| (slot.source, slot.command))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::kinematics::BodyVelocity;
 
-    fn velocity(vx_m_s: f32) -> BodyVelocity {
+    fn velocity(vx_m_s: f32) -> MotionCommand {
         BodyVelocity {
             vx_m_s,
             ..BodyVelocity::ZERO
         }
+        .into()
     }
 
     #[test]

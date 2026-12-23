@@ -9,7 +9,7 @@ use r550_core::arbiter::Source;
 use r550_core::manual::ManualHold;
 use r550_core::ps2::{LOSS_FRAMES, Ps2Control, Reply, decode};
 
-use crate::state::{self, SETTINGS};
+use crate::state::{self, CONTROL, SETTINGS};
 
 const HALF_BIT: Duration = Duration::from_micros(5);
 const BYTE_GAP_US: u64 = 16;
@@ -113,13 +113,18 @@ pub async fn ps2_task(mut bus: Ps2Bus<'static>) {
             Reply::Pad(pad) => Some(pad),
             Reply::NotAnalog | Reply::Disconnected => None,
         };
+        let output = CONTROL.get().output;
         let mut settings = SETTINGS.get();
-        let velocity = control.update(pad, &mut settings);
+        let command = control.update(pad, output.state.motion_allowed(), &mut settings);
         SETTINGS.set(settings);
         // Without a command nothing is submitted, and the previous one times out.
-        if let Some(velocity) = velocity {
-            let command = hold.update(velocity, Instant::now().as_micros());
-            state::submit(Source::Ps2, command);
+        if let Some(command) = command {
+            let now_us = Instant::now().as_micros();
+            // Centred sticks must not give up control before a spin has finished.
+            if output.spinning {
+                hold.extend(now_us);
+            }
+            state::submit(Source::Ps2, hold.update(command, now_us));
         }
     }
 }

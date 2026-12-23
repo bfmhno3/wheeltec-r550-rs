@@ -122,7 +122,7 @@ pub async fn rc_task() {
         ticker.next().await;
         // Without a command nothing is submitted, and the previous one times out.
         if let Some(velocity) = control.update(channel_widths(), &SETTINGS.get()) {
-            let command = hold.update(velocity, Instant::now().as_micros());
+            let command = hold.update(velocity.into(), Instant::now().as_micros());
             state::submit(Source::Rc, command);
         }
     }

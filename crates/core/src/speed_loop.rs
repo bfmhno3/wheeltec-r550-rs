@@ -1,8 +1,13 @@
 //! Incremental PI speed controller for one wheel.
 
+use crate::kinematics::CONTROL_PERIOD_S;
+
 /// Timer counts in one motor PWM period.
 pub const PWM_PERIOD_COUNTS: u16 = 16_800;
 pub const MAX_DUTY: f32 = 16_700.0;
+/// Mean wheel speed at full duty, measured at about 11.8 V.
+const NO_LOAD_SPEED_M_S: f32 = 1.28;
+const MAX_TRACKING_LAG_S: f32 = 0.25;
 
 /// Gains in PWM counts per m/s of error, applied once per control period.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -17,6 +22,13 @@ impl SpeedGains {
         kp: 4_000.0,
         ki: 1_000.0,
     };
+
+    /// How far the wheel speed trails a changing target. The integral term sets it.
+    pub fn tracking_lag_s(self) -> f32 {
+        // A zero `ki` divides to infinity, which the limit catches.
+        (CONTROL_PERIOD_S * f32::from(PWM_PERIOD_COUNTS) / (self.ki * NO_LOAD_SPEED_M_S))
+            .min(MAX_TRACKING_LAG_S)
+    }
 }
 
 impl Default for SpeedGains {

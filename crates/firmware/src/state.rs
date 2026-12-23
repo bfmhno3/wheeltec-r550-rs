@@ -9,8 +9,8 @@ use embassy_time::Instant;
 use r550_core::arbiter::{Arbiter, Source};
 use r550_core::battery::BatteryStatus;
 use r550_core::chassis::ChassisOutput;
-use r550_core::kinematics::BodyVelocity;
 use r550_core::manual::ManualSettings;
+use r550_core::motion::MotionCommand;
 use r550_core::odometry::Odometry;
 
 /// What the control loop saw in its latest period.
@@ -88,19 +88,19 @@ pub static BATTERY: Shared<BatterySnapshot> = Shared::new(BatterySnapshot {
 pub static CALIBRATE: Signal<CriticalSectionRawMutex, ()> = Signal::new();
 
 /// Stores the latest command of `source`; `None` gives up control at once.
-pub fn submit(source: Source, command: Option<BodyVelocity>) {
+pub fn submit(source: Source, command: Option<MotionCommand>) {
     let now_us = Instant::now().as_micros();
     COMMANDS.lock(|arbiter| {
         let mut arbiter = arbiter.borrow_mut();
         match command {
-            Some(velocity) => arbiter.submit(source, velocity, now_us),
+            Some(command) => arbiter.submit(source, command, now_us),
             None => arbiter.release(source),
         }
     });
 }
 
 /// The command in control right now.
-pub fn select_command() -> Option<(Source, BodyVelocity)> {
+pub fn select_command() -> Option<(Source, MotionCommand)> {
     let now_us = Instant::now().as_micros();
     COMMANDS.lock(|arbiter| arbiter.borrow().select(now_us))
 }

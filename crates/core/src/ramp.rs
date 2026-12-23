@@ -50,8 +50,9 @@ impl VelocityRamp {
         self.current
     }
 
-    pub fn reset(&mut self) {
-        self.current = BodyVelocity::ZERO;
+    /// Continues from `current`, for when something else has been driving.
+    pub fn set(&mut self, current: BodyVelocity) {
+        self.current = current;
     }
 }
 
