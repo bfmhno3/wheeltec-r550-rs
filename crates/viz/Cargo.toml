@@ -1,0 +1,19 @@
+[package]
+name = "r550-viz"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+r550-core = { path = "../core", version = "0.0.0" }
+rerun = { version = "=0.46.1", default-features = false, features = [
+  "clap",
+  "importers",
+  "sdk",
+] }
+serialport = { version = "4.10", default-features = false }

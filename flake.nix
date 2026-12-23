@@ -40,6 +40,7 @@
             pkgs.just
             pkgs.nixfmt
             pkgs.probe-rs-tools
+            pkgs.rerun
             pkgs.taplo
             pkgs.treefmt
             pkgs.typos

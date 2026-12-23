@@ -25,16 +25,17 @@ typos:
 
 # Lint firmware for the MCU and core logic for the host
 lint:
-    cargo clippy --locked --workspace -- -D warnings
+    cargo clippy --locked --workspace --exclude r550-viz -- -D warnings
     cargo clippy --locked -p r550-core --target host-tuple --all-targets -- -D warnings
+    cargo clippy --locked -p r550-viz --target host-tuple --all-targets -- -D warnings
 
 # Run host unit tests
 test:
-    cargo test --locked -p r550-core --target host-tuple
+    cargo test --locked -p r550-core -p r550-viz --target host-tuple
 
 # Build everything for the MCU
 build:
-    cargo build --locked --workspace --release
+    cargo build --locked --workspace --exclude r550-viz --release
 
 # Check advisories, licenses, bans and sources
 deny:
@@ -42,6 +43,14 @@ deny:
 
 # Run every check that needs no hardware
 check: fmt-check typos lint test build deny
+
+# Show live data in Rerun, for example: just viz /dev/ttyACM0
+viz *args:
+    cargo run --locked -p r550-viz --profile viz --target host-tuple -- {{ args }}
+
+# Show a simulated drive in Rerun, no robot needed
+viz-sim *args:
+    cargo run --locked -p r550-viz --example simulate --profile viz --target host-tuple | just viz - {{ args }}
 
 # Regenerate urdf/ from the vendor STEP file
 urdf:

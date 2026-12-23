@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/firmware"]
+members = ["crates/core", "crates/firmware", "crates/viz"]
+default-members = ["crates/core", "crates/firmware"]
 
 [workspace.package]
 version = "0.0.0"
@@ -14,3 +15,10 @@ publish = false
 codegen-units = 1
 debug = 2
 lto = "fat"
+
+# The host viewer links Rerun, where fat LTO and debug info cost minutes for nothing.
+[profile.viz]
+inherits = "release"
+lto = false
+codegen-units = 16
+debug = false

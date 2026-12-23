@@ -1,5 +1,7 @@
 [graph]
 targets = ["thumbv7em-none-eabihf"]
+# The audit covers what ships on the MCU, not the host viewer.
+exclude = ["r550-viz"]
 
 [advisories]
 unmaintained = "workspace"

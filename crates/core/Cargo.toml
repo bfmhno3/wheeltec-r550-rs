@@ -8,5 +8,6 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-embedded-graphics = "0.8.2"
+# 0.8.2 only tightens its dependency pins, which makes `az` clash with Rerun in `r550-viz`.
+embedded-graphics = "=0.8.1"
 libm = "0.2"

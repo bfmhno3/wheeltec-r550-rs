@@ -4,6 +4,16 @@ The firmware talks to the host computer on USART1, USART3 and UART5 with the sam
 
 All velocities use the ROS frame: x forward, y left, z counter-clockwise.
 
+## Viewing the data
+
+`r550-viz` shows both robot frames in [Rerun](https://rerun.io): the moving robot model, curves and state timelines. It only reads and never sends a command.
+
+- PC over USB: `just viz /dev/ttyACM0`. Prefer USBC3 (USART3): USBC2 carries the one-click download circuit, where DTR and RTS drive NRST and BOOT0.
+- Onboard computer: start `rerun` on the PC (it listens on 0.0.0.0:9876), then on the robot `just viz /dev/ttyACM0 --connect rerun+http://<pc>:9876/proxy`.
+- Recording: `just viz /dev/ttyACM0 --save run.rrd`.
+
+Without a robot, `just viz-sim` shows a simulated drive.
+
 ## Framing
 
 A frame on the wire is `COBS(payload || crc16_le) || 0x00`.
