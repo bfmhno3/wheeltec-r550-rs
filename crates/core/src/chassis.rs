@@ -315,6 +315,9 @@ mod tests {
         let WheelDrive::Duty(duty) = first.drive else {
             panic!("not driving: {first:?}");
         };
-        assert!(duty.iter().all(|d| d.abs() < 10));
+        // One ramp step of at most 0.01 m/s, with no duty carried over.
+        let gains = SpeedGains::DEFAULT;
+        let limit = ((gains.kp + gains.ki) * 0.01) as i16;
+        assert!(duty.iter().all(|d| d.abs() <= limit), "{duty:?}");
     }
 }

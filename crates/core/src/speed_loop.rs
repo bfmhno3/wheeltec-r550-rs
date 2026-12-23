@@ -12,9 +12,10 @@ pub struct SpeedGains {
 }
 
 impl SpeedGains {
+    /// Tuned with the wheels off the ground; the vendor's 300/300 took over a second to settle.
     pub const DEFAULT: Self = Self {
-        kp: 300.0,
-        ki: 300.0,
+        kp: 4_000.0,
+        ki: 1_000.0,
     };
 }
 

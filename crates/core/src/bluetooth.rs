@@ -355,7 +355,7 @@ mod tests {
     fn messages() {
         assert_eq!(
             parameters_message(500, SpeedGains::DEFAULT).as_str(),
-            "{C500:300:300}$"
+            "{C500:4000:1000}$"
         );
         assert_eq!(
             dashboard_message(-0.25, 0.5, 12_700, 0.0).as_str(),
