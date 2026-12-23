@@ -81,6 +81,32 @@ A lower number wins while its command is alive.
 
 A stall is cleared by switching the enable switch off and on.
 
+## Diagnostics, robot to host (type `0x82`, 82 bytes)
+
+The control loop, the run-time settings and the raw remote inputs. The wire length is at most 86 bytes. Fields of anything absent are zero.
+
+|Offset|Type|Field|
+|---|---|---|
+|0|u8|version|
+|1|u8|type|
+|2|u8|sequence, same as the preceding state frame|
+|3|u8|motion state: 0 switch off, 1 stalled, 2 low battery, 3 calibrating, 4 idle, 5 driving|
+|4|u8|wheel drive: 0 coast, 1 brake, 2 duty|
+|5|u8|flags: bit 0 spinning, bit 1 command alive, bit 2 PS2 pad present, bit 3 RC signal present|
+|6|u8|commanded spin mode: 0 off, 1 align, 2 on|
+|7|u8|battery: 0 ok, 1 warning, 2 cutoff|
+|8|u64|time since boot in µs|
+|16|i16[3]|duty of wheels A, B, C in PWM counts (full scale 16800)|
+|22|u16|manual speed limit in mm/s|
+|24|f32[3]|target wheel speeds in m/s|
+|36|f32[3]|measured wheel speeds in m/s|
+|48|f32[3]|command vx, vy in m/s, wz in rad/s|
+|60|f32|kp|
+|64|f32|ki|
+|68|u16[4]|RC channel widths in µs|
+|76|u16|PS2 buttons, active low|
+|78|u8[4]|PS2 sticks rx, ry, lx, ly|
+
 ## Test vectors
 
 Command vx 200 mm/s, vy -100 mm/s, wz 500 mrad/s:
@@ -96,3 +122,5 @@ Command with all velocities zero:
 ```
 
 State with sequence 7, source 4, status `0x0003`, 12000 mV, time 1000000 µs, counts 1000, -2000, 3000, pose 0.5, -0.25, 1.5, velocity 0.2, -0.1, 0.5, angular rate 0, 0, 0.5, acceleration 0, 0, 9.80665, quaternion 1, 0, 0, 0: the payload CRC is `0x785F` and the wire length is 96. The frame starts with `06 01 81 07 04 03 06 e0 2e 40 42 0f` and ends with `03 5f 78 00`.
+
+Diagnostics with sequence 7, driving, duty 8400, -4200, 100, spinning, command vx 0.2, vy -0.1, wz 0.5 with spin on, battery warning, time 1000000 µs, speed limit 500 mm/s, targets 0.5, -0.25, 0.125, measured 0.5, -0.5, 0.25, kp 4000, ki 1000, RC 1500, 1000, 2000, 1501 µs, buttons `0xFFF7`, sticks rx 128, ry 127, lx 0, ly 255: the payload CRC is `0x8003` and the wire length is 86. The frame starts with `0c 01 82 07 05 02 0f 02 01 40 42 0f` and ends with `ff 80 7f 04 ff 03 80 00`.
