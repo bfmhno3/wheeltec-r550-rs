@@ -10,7 +10,7 @@
   <link name="base_link">
     <visual name="base_link">
       <geometry>
-        <mesh filename="meshes/base_link.glb"/>
+        <mesh filename="meshes/base_link.dae"/>
       </geometry>
     </visual>
   </link>
@@ -22,7 +22,7 @@
   <link name="bottom_plate_link">
     <visual name="bottom_plate_link">
       <geometry>
-        <mesh filename="meshes/bottom_plate_link.glb"/>
+        <mesh filename="meshes/bottom_plate_link.dae"/>
       </geometry>
     </visual>
   </link>
@@ -34,7 +34,7 @@
   <link name="top_plate_link">
     <visual name="top_plate_link">
       <geometry>
-        <mesh filename="meshes/top_plate_link.glb"/>
+        <mesh filename="meshes/top_plate_link.dae"/>
       </geometry>
     </visual>
   </link>
@@ -46,7 +46,7 @@
   <link name="controller_link">
     <visual name="controller_link">
       <geometry>
-        <mesh filename="meshes/controller_link.glb"/>
+        <mesh filename="meshes/controller_link.dae"/>
       </geometry>
     </visual>
   </link>
@@ -58,7 +58,7 @@
   <link name="usb_hub_link">
     <visual name="usb_hub_link">
       <geometry>
-        <mesh filename="meshes/usb_hub_link.glb"/>
+        <mesh filename="meshes/usb_hub_link.dae"/>
       </geometry>
     </visual>
   </link>
@@ -70,7 +70,7 @@
   <link name="power_switch_link">
     <visual name="power_switch_link">
       <geometry>
-        <mesh filename="meshes/power_switch_link.glb"/>
+        <mesh filename="meshes/power_switch_link.dae"/>
       </geometry>
     </visual>
   </link>
@@ -82,7 +82,7 @@
   <link name="lidar_link">
     <visual name="lidar_link">
       <geometry>
-        <mesh filename="meshes/lidar_link.glb"/>
+        <mesh filename="meshes/lidar_link.dae"/>
       </geometry>
     </visual>
   </link>
@@ -94,7 +94,7 @@
   <link name="camera_link">
     <visual name="camera_link">
       <geometry>
-        <mesh filename="meshes/camera_link.glb"/>
+        <mesh filename="meshes/camera_link.dae"/>
       </geometry>
     </visual>
   </link>
@@ -106,7 +106,7 @@
   <link name="computer_link">
     <visual name="computer_link">
       <geometry>
-        <mesh filename="meshes/computer_link.glb"/>
+        <mesh filename="meshes/computer_link.dae"/>
       </geometry>
     </visual>
   </link>
@@ -119,7 +119,7 @@
   <link name="wheel_a_link">
     <visual name="wheel_a_link">
       <geometry>
-        <mesh filename="meshes/wheel.glb"/>
+        <mesh filename="meshes/wheel.dae"/>
       </geometry>
     </visual>
   </link>
@@ -131,7 +131,7 @@
   <link name="motor_a_link">
     <visual name="motor_a_link">
       <geometry>
-        <mesh filename="meshes/motor.glb"/>
+        <mesh filename="meshes/motor.dae"/>
       </geometry>
     </visual>
   </link>
@@ -144,7 +144,7 @@
   <link name="wheel_b_link">
     <visual name="wheel_b_link">
       <geometry>
-        <mesh filename="meshes/wheel.glb"/>
+        <mesh filename="meshes/wheel.dae"/>
       </geometry>
     </visual>
   </link>
@@ -156,7 +156,7 @@
   <link name="motor_b_link">
     <visual name="motor_b_link">
       <geometry>
-        <mesh filename="meshes/motor.glb"/>
+        <mesh filename="meshes/motor.dae"/>
       </geometry>
     </visual>
   </link>
@@ -169,7 +169,7 @@
   <link name="wheel_c_link">
     <visual name="wheel_c_link">
       <geometry>
-        <mesh filename="meshes/wheel.glb"/>
+        <mesh filename="meshes/wheel.dae"/>
       </geometry>
     </visual>
   </link>
@@ -181,7 +181,7 @@
   <link name="motor_c_link">
     <visual name="motor_c_link">
       <geometry>
-        <mesh filename="meshes/motor.glb"/>
+        <mesh filename="meshes/motor.dae"/>
       </geometry>
     </visual>
   </link>

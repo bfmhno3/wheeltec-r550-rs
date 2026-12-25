@@ -3,10 +3,8 @@
 Run it inside FreeCAD's GUI (`just urdf`): only the GUI layer imports the colours.
 """
 
-import json
 import math
 import os
-import struct
 import sys
 import tempfile
 import traceback
@@ -203,90 +201,86 @@ def smooth(found):
 
 
 def linear(channel):
-    """glTF colours are linear, the CAD ones sRGB."""
+    """The CAD colours are sRGB; Rerun reads COLLADA colours as linear."""
     return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
 
 
-def glb(primitives):
-    """A binary glTF with one mesh, made of (colour, vertices, indices) primitives."""
-    data = bytearray()
-    views, accessors, materials, parts_list = [], [], [], []
+def source(name, vectors):
+    """A COLLADA source of 3D vectors."""
+    values = " ".join(f"{value:.6g}" for vector in vectors for value in vector)
+    params = "".join(f'<param name="{axis}" type="float"/>' for axis in "XYZ")
+    return (
+        f'<source id="{name}">'
+        f'<float_array id="{name}-array" count="{3 * len(vectors)}">{values}</float_array>'
+        f'<technique_common><accessor source="#{name}-array" count="{len(vectors)}" stride="3">'
+        f"{params}</accessor></technique_common></source>"
+    )
 
-    def accessor(payload, target, **description):
-        views.append(
-            {"buffer": 0, "byteOffset": len(data), "byteLength": len(payload), "target": target}
+
+def collada(primitives):
+    """A Z-up COLLADA document of (colour, vertices, indices) primitives.
+
+    Not glTF: that format is Y-up, which RViz applies and Rerun does not.
+    """
+    effects, materials, geometries, instances = [], [], [], []
+    for i, (color, vertices, indices) in enumerate(primitives):
+        rgba = " ".join(f"{linear(c):.6f}" for c in color)
+        effects.append(
+            f'<effect id="effect{i}"><profile_COMMON><technique sid="common"><lambert>'
+            f"<diffuse><color>{rgba} 1</color></diffuse>"
+            "</lambert></technique></profile_COMMON></effect>"
         )
-        data.extend(payload)
-        accessors.append({"bufferView": len(views) - 1, **description})
-        return len(accessors) - 1
-
-    for color, vertices, indices in primitives:
-        positions = [p for p, _ in vertices]
-        attributes = {}
-        for name, values in (("POSITION", positions), ("NORMAL", [n for _, n in vertices])):
-            payload = b"".join(struct.pack("<3f", *v) for v in values)
-            bounds = {}
-            if name == "POSITION":
-                bounds = {
-                    "min": [min(v[i] for v in values) for i in range(3)],
-                    "max": [max(v[i] for v in values) for i in range(3)],
-                }
-            attributes[name] = accessor(
-                payload, 34962, componentType=5126, count=len(values), type="VEC3", **bounds
-            )
+        # Rerun looks the material up by the symbol of the triangles, so it must equal the id.
         materials.append(
-            {
-                "pbrMetallicRoughness": {
-                    "baseColorFactor": [*(round(linear(c), 6) for c in color), 1.0],
-                    "metallicFactor": 0.0,
-                    "roughnessFactor": 0.8,
-                }
-            }
+            f'<material id="material{i}"><instance_effect url="#effect{i}"/></material>'
         )
-        parts_list.append(
-            {
-                "attributes": attributes,
-                "indices": accessor(
-                    struct.pack(f"<{len(indices)}I", *indices),
-                    34963,
-                    componentType=5125,
-                    count=len(indices),
-                    type="SCALAR",
-                ),
-                "material": len(materials) - 1,
-            }
+        geometries.append(
+            f'<geometry id="geometry{i}"><mesh>'
+            + source(f"positions{i}", [position for position, _ in vertices])
+            + source(f"normals{i}", [normal for _, normal in vertices])
+            + f'<vertices id="vertices{i}">'
+            f'<input semantic="POSITION" source="#positions{i}"/></vertices>'
+            f'<triangles material="material{i}" count="{len(indices) // 3}">'
+            f'<input semantic="VERTEX" source="#vertices{i}" offset="0"/>'
+            f'<input semantic="NORMAL" source="#normals{i}" offset="0"/>'
+            f"<p>{' '.join(map(str, indices))}</p></triangles></mesh></geometry>"
         )
-    document = json.dumps(
-        {
-            "asset": {"version": "2.0"},
-            "scene": 0,
-            "scenes": [{"nodes": [0]}],
-            "nodes": [{"mesh": 0}],
-            "meshes": [{"primitives": parts_list}],
-            "materials": materials,
-            "accessors": accessors,
-            "bufferViews": views,
-            "buffers": [{"byteLength": len(data)}],
-        },
-        separators=(",", ":"),
-    ).encode()
-    document += b" " * (-len(document) % 4)
-    total = 12 + 8 + len(document) + 8 + len(data)
-    return b"".join(
-        (
-            struct.pack("<4sII", b"glTF", 2, total),
-            struct.pack("<I4s", len(document), b"JSON"),
-            document,
-            struct.pack("<I4s", len(data), b"BIN\0"),
-            data,
+        instances.append(
+            f'<instance_geometry url="#geometry{i}"><bind_material><technique_common>'
+            f'<instance_material symbol="material{i}" target="#material{i}"/>'
+            "</technique_common></bind_material></instance_geometry>"
         )
+    return "\n".join(
+        [
+            '<?xml version="1.0" encoding="utf-8"?>',
+            '<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">',
+            # Fixed dates, so that regenerating an unchanged model changes nothing.
+            "<asset><created>1970-01-01T00:00:00Z</created>"
+            "<modified>1970-01-01T00:00:00Z</modified>"
+            '<unit meter="1" name="meter"/><up_axis>Z_UP</up_axis></asset>',
+            "<library_effects>",
+            *effects,
+            "</library_effects>",
+            "<library_materials>",
+            *materials,
+            "</library_materials>",
+            "<library_geometries>",
+            *geometries,
+            "</library_geometries>",
+            '<library_visual_scenes><visual_scene id="scene"><node id="model">',
+            *instances,
+            "</node></visual_scene></library_visual_scenes>",
+            '<scene><instance_visual_scene url="#scene"/></scene>',
+            "</COLLADA>",
+            "",
+        ]
     )
 
 
 def write_meshes(buckets):
-    """Writes one GLB per link and returns the number of triangles."""
+    """Writes one COLLADA file per link and returns the number of triangles."""
     MESH_DIR.mkdir(parents=True, exist_ok=True)
-    for old in MESH_DIR.glob("*.glb"):
+    for old in MESH_DIR.iterdir():
         old.unlink()
     links = {}
     count = 0
@@ -296,7 +290,7 @@ def write_meshes(buckets):
             links.setdefault(link, []).append((color, vertices, indices))
             count += len(indices) // 3
     for link, primitives in links.items():
-        (MESH_DIR / f"{link}.glb").write_bytes(glb(primitives))
+        (MESH_DIR / f"{link}.dae").write_text(collada(primitives), encoding="utf-8")
     return count
 
 
@@ -316,7 +310,7 @@ def link_xml(name, mesh=None):
         f'  <link name="{name}">',
         f'    <visual name="{name}">',
         "      <geometry>",
-        f'        <mesh filename="meshes/{mesh}.glb"/>',
+        f'        <mesh filename="meshes/{mesh}.dae"/>',
         "      </geometry>",
         "    </visual>",
         "  </link>",
